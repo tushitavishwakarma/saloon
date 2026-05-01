@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saloon Profit Tracker</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    :root {
+      --bg: #0a0a1a;
+      --surface: rgba(255, 255, 255, 0.05);
+      --glass: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #e8e6f0;
+      --text2: #a09bb5;
+      --accent: #ff6b9d;
+      --accent2: #c084fc;
+      --green: #34d399;
+      --red: #f87171;
+      --gold: #fbbf24
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 20% 20%, rgba(192, 132, 252, 0.08), transparent 50%), radial-gradient(circle at 80% 80%, rgba(255, 107, 157, 0.06), transparent 50%);
+      z-index: 0
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-family: 'Outfit', sans-serif
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 16px
+    }
+
+    .btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .3s;
+      font-size: 14px
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(255, 107, 157, 0.3)
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text)
+    }
+
+    .btn-outline:hover {
+      background: var(--glass);
+      border-color: var(--accent)
+    }
+
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.15);
+      color: var(--red);
+      border: 1px solid rgba(248, 113, 113, 0.3)
+    }
+
+    .btn-danger:hover {
+      background: rgba(248, 113, 113, 0.25)
+    }
+
+    .btn-sm {
+      padding: 6px 14px;
+      font-size: 12px;
+      border-radius: 8px
+    }
+
+    input,
+    select {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      width: 100%;
+      transition: border-color .3s
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent)
+    }
+
+    select option {
+      background: #1a1a2e;
+      color: var(--text)
+    }
+
+    label {
+      font-size: 13px;
+      color: var(--text2);
+      margin-bottom: 4px;
+      display: block;
+      font-weight: 500
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0)
+      }
+
+      25% {
+        transform: translateX(-8px)
+      }
+
+      75% {
+        transform: translateX(8px)
+      }
+    }
+
+    .fade-in {
+      animation: fadeIn .5s ease forwards
+    }
+
+    .shake {
+      animation: shake .4s ease
+    }
+
+
+
+    /* DASHBOARD */
+    #dashboard {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px
+    }
+
+    .topbar h1 {
+      font-size: 22px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center
+    }
+
+    .cards-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px
+    }
+
+    .stat-card {
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .3s
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px)
+    }
+
+    .stat-card .icon {
+      font-size: 28px;
+      margin-bottom: 8px
+    }
+
+    .stat-card .label {
+      font-size: 12px;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px
+    }
+
+    .stat-card .value {
+      font-size: 26px;
+      font-weight: 700;
+      font-family: 'Outfit', sans-serif
+    }
+
+    .stat-card.revenue .value {
+      color: var(--green)
+    }
+
+    .stat-card.cost .value {
+      color: var(--gold)
+    }
+
+    .stat-card.profit .value {
+      color: var(--accent)
+    }
+
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      filter: blur(40px);
+      opacity: .15
+    }
+
+    .stat-card.revenue::after {
+      background: var(--green)
+    }
+
+    .stat-card.cost::after {
+      background: var(--gold)
+    }
+
+    .stat-card.profit::after {
+      background: var(--accent)
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      align-items: end
+    }
+
+    .controls .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .controls select {
+      width: auto;
+      min-width: 120px
+    }
+
+    .chart-container {
+      padding: 20px;
+      margin-bottom: 24px;
+      max-height: 350px
+    }
+
+    .chart-container canvas {
+      max-height: 300px
+    }
+
+    .table-wrap {
+      padding: 0;
+      margin-bottom: 80px;
+      overflow: hidden
+    }
+
+    .table-wrap .header {
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .table-wrap .header h3 {
+      font-size: 16px
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 12px;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600
+    }
+
+    td {
+      padding: 12px 16px;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04)
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.03)
+    }
+
+    .actions-cell {
+      display: flex;
+      gap: 6px
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--text2)
+    }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: none;
+      font-size: 28px;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(255, 107, 157, 0.4);
+      transition: all .3s;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .fab:hover {
+      transform: scale(1.1) rotate(90deg)
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 650px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 28px;
+      position: relative
+    }
+
+    .modal h2 {
+      font-size: 20px;
+      margin-bottom: 20px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: none;
+      border: none;
+      color: var(--text2);
+      font-size: 22px;
+      cursor: pointer
+    }
+
+    .modal-close:hover {
+      color: var(--text)
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px
+    }
+
+    .form-row.full {
+      grid-template-columns: 1fr
+    }
+
+    .form-row .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .service-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto auto;
+      gap: 8px;
+      align-items: end;
+      margin-bottom: 12px
+    }
+
+    .service-selector .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .added-services {
+      margin: 12px 0;
+      max-height: 180px;
+      overflow-y: auto
+    }
+
+    .added-services table {
+      font-size: 13px
+    }
+
+    .added-services th {
+      font-size: 11px;
+      padding: 8px 10px
+    }
+
+    .added-services td {
+      padding: 8px 10px
+    }
+
+    .remove-svc {
+      background: none;
+      border: none;
+      color: var(--red);
+      cursor: pointer;
+      font-size: 16px
+    }
+
+    .remove-svc:hover {
+      color: #fff
+    }
+
+    .modal-totals {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      margin: 16px 0
+    }
+
+    .modal-totals .t-item {
+      text-align: center
+    }
+
+    .modal-totals .t-label {
+      font-size: 11px;
+      color: var(--text2);
+      text-transform: uppercase
+    }
+
+    .modal-totals .t-value {
+      font-size: 18px;
+      font-weight: 700;
+      font-family: 'Outfit', sans-serif
+    }
+
+    .modal .btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 12px
+    }
+
+    @media(max-width:600px) {
+      .cards-row {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .service-selector {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .form-row {
+        grid-template-columns: 1fr
+      }
+
+      .topbar h1 {
+        font-size: 18px
+      }
+
+      .stat-card .value {
+        font-size: 20px
+      }
+
+      .modal-totals {
+        grid-template-columns: 1fr
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+
+  <!-- DASHBOARD -->
+  <div id="dashboard">
+    <div class="topbar">
+      <h1>💇‍♀️ Saloon Profit Tracker</h1>
+      <div class="topbar-actions">
+        <button class="btn btn-outline btn-sm" onclick="downloadExcel()">📥 Download Excel</button>
+
+      </div>
+    </div>
+    <div class="cards-row" id="cardsRow">
+      <div class="stat-card glass revenue fade-in">
+        <div class="icon">💰</div>
+        <div class="label">Today's Revenue</div>
+        <div class="value" id="todayRevenue">₹0</div>
+      </div>
+      <div class="stat-card glass cost fade-in" style="animation-delay:.1s">
+        <div class="icon">🧴</div>
+        <div class="label">Product Cost</div>
+        <div class="value" id="todayProduct">₹0</div>
+      </div>
+      <div class="stat-card glass cost fade-in" style="animation-delay:.2s">
+        <div class="icon">👥</div>
+        <div class="label">Staff Cost</div>
+        <div class="value" id="todayStaff">₹0</div>
+      </div>
+      <div class="stat-card glass profit fade-in" style="animation-delay:.3s">
+        <div class="icon">📈</div>
+        <div class="label">Net Profit</div>
+        <div class="value" id="todayProfit">₹0</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="field"><label>Month</label><select id="selMonth"></select></div>
+      <div class="field"><label>Year</label><select id="selYear"></select></div>
+      <button class="btn btn-outline btn-sm" onclick="loadMonth()">Load</button>
+    </div>
+    <div class="chart-container glass fade-in"><canvas id="profitChart"></canvas></div>
+    <div class="table-wrap glass fade-in">
+      <div class="header">
+        <h3>📋 Daily Entries</h3>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Services</th>
+              <th>Revenue</th>
+              <th>Costs</th>
+              <th>Profit</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="entriesBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <button class="fab" onclick="openModal()" title="New Entry">+</button>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-overlay hidden" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal glass">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h2 id="modalTitle">New Daily Entry</h2>
+      <div class="form-row">
+        <div class="field"><label>Date</label><input type="date" id="entryDate"></div>
+        <div class="field"></div>
+      </div>
+      <h3 style="font-size:14px;margin:12px 0 8px;color:var(--text2)">Add Services</h3>
+      <div class="service-selector">
+        <div class="field"><label>Category</label><select id="selCat" onchange="onCatChange()">
+            <option value="">Select...</option>
+          </select></div>
+        <div class="field"><label>Service</label><select id="selSvc" onchange="onSvcChange()">
+            <option value="">Select...</option>
+          </select></div>
+        <div class="field"><label>Price (₹)</label><input type="number" id="svcPrice" min="0"></div>
+        <div class="field"><label>Qty</label><input type="number" id="svcQty" value="1" min="1" style="width:60px">
+        </div>
+        <div class="field"><label>&nbsp;</label><button class="btn btn-primary btn-sm"
+            onclick="addServiceRow()">Add</button></div>
+      </div>
+      <div class="added-services" id="addedServices"></div>
+      <div class="form-row">
+        <div class="field"><label>Product Cost (₹)</label><input type="number" id="productCost" value="0" min="0"
+            oninput="calcTotals()"></div>
+        <div class="field"><label>Staff Cost (₹)</label><input type="number" id="staffCost" value="0" min="0"
+            oninput="calcTotals()"></div>
+      </div>
+      <div class="modal-totals">
+        <div class="t-item">
+          <div class="t-label">Revenue</div>
+          <div class="t-value" id="mRevenue" style="color:var(--green)">₹0</div>
+        </div>
+        <div class="t-item">
+          <div class="t-label">Costs</div>
+          <div class="t-value" id="mCosts" style="color:var(--gold)">₹0</div>
+        </div>
+        <div class="t-item">
+          <div class="t-label">Profit</div>
+          <div class="t-value" id="mProfit" style="color:var(--accent)">₹0</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveEntry()">Save Entry</button>
+    </div>
+  </div>
+
+  <script>
+    let servicesData = {};
+    let addedSvcs = [];
+    let editingId = null;
+    let chartInstance = null;
+
+    async function api(path, opts = {}) {
+      const h = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      const r = await fetch(path, { ...opts, headers: h });
+      if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || 'Error'); }
+      if (r.headers.get('content-type')?.includes('json')) return r.json();
+      return r;
+    }
+
+    async function showDashboard() {
+      await loadServices(); initSelectors(); await loadSummary(); await loadMonth();
+    }
+
+    async function loadServices() {
+      servicesData = await api('/api/services');
+      const sel = document.getElementById('selCat');
+      sel.innerHTML = '<option value="">Select category...</option>';
+      Object.keys(servicesData).forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
+    }
+
+    function onCatChange() {
+      const cat = document.getElementById('selCat').value;
+      const sel = document.getElementById('selSvc');
+      sel.innerHTML = '<option value="">Select service...</option>';
+      document.getElementById('svcPrice').value = '';
+      if (!cat || !servicesData[cat]) return;
+      servicesData[cat].forEach(s => { const o = document.createElement('option'); o.value = JSON.stringify(s); o.textContent = s.display; sel.appendChild(o); });
+    }
+    function onSvcChange() {
+      const v = document.getElementById('selSvc').value;
+      if (!v) return;
+      const s = JSON.parse(v);
+      document.getElementById('svcPrice').value = s.price;
+    }
+
+    function addServiceRow() {
+      const svcSel = document.getElementById('selSvc');
+      const price = parseFloat(document.getElementById('svcPrice').value) || 0;
+      const qty = parseInt(document.getElementById('svcQty').value) || 1;
+      if (!svcSel.value && !price) return;
+      let name = 'Custom Service';
+      if (svcSel.value) { const s = JSON.parse(svcSel.value); name = s.name + (s.variant ? ' (' + s.variant + ')' : ''); }
+      addedSvcs.push({ service_name: name, quantity: qty, unit_price: price, subtotal: price * qty });
+      renderAddedSvcs(); calcTotals();
+      document.getElementById('svcQty').value = '1';
+    }
+
+    function renderAddedSvcs() {
+      const c = document.getElementById('addedServices');
+      if (!addedSvcs.length) { c.innerHTML = '<p style="color:var(--text2);font-size:13px;text-align:center;padding:12px">No services added yet</p>'; return; }
+      let h = '<table><thead><tr><th>Service</th><th>Qty</th><th>Price</th><th>Subtotal</th><th></th></tr></thead><tbody>';
+      addedSvcs.forEach((s, i) => {
+        h += `<tr><td>${s.service_name}</td><td>${s.quantity}</td><td>₹${s.unit_price}</td><td>₹${s.subtotal}</td><td><button class="remove-svc" onclick="removeSvc(${i})">✕</button></td></tr>`;
+      });
+      h += '</tbody></table>'; c.innerHTML = h;
+    }
+
+    function removeSvc(i) { addedSvcs.splice(i, 1); renderAddedSvcs(); calcTotals(); }
+
+    function calcTotals() {
+      const rev = addedSvcs.reduce((a, s) => a + s.subtotal, 0);
+      const pc = parseFloat(document.getElementById('productCost').value) || 0;
+      const sc = parseFloat(document.getElementById('staffCost').value) || 0;
+      document.getElementById('mRevenue').textContent = '₹' + rev.toLocaleString('en-IN');
+      document.getElementById('mCosts').textContent = '₹' + (pc + sc).toLocaleString('en-IN');
+      document.getElementById('mProfit').textContent = '₹' + (rev - pc - sc).toLocaleString('en-IN');
+    }
+
+    // MODAL
+    function openModal(entry = null) {
+      editingId = null; addedSvcs = [];
+      document.getElementById('modalTitle').textContent = entry ? 'Edit Entry' : 'New Daily Entry';
+      document.getElementById('entryDate').value = entry ? entry.date : new Date().toISOString().split('T')[0];
+      document.getElementById('productCost').value = entry ? entry.product_cost : 0;
+      document.getElementById('staffCost').value = entry ? entry.staff_cost : 0;
+      if (entry) { editingId = entry.id; addedSvcs = [...entry.services]; }
+      renderAddedSvcs(); calcTotals();
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+
+    async function saveEntry() {
+      const d = { date: document.getElementById('entryDate').value, services: addedSvcs, product_cost: parseFloat(document.getElementById('productCost').value) || 0, staff_cost: parseFloat(document.getElementById('staffCost').value) || 0 };
+      if (!d.date) { alert('Please select a date'); return; }
+      if (!d.services.length) { alert('Please add at least one service'); return; }
+      try {
+        if (editingId) await api('/api/entry/' + editingId, { method: 'PUT', body: JSON.stringify(d) });
+        else await api('/api/entry', { method: 'POST', body: JSON.stringify(d) });
+        closeModal(); await loadSummary(); await loadMonth();
+      } catch (e) { alert(e.message); }
+    }
+
+    async function deleteEntry(id) {
+      if (!confirm('Delete this entry?')) return;
+      await api('/api/entry/' + id, { method: 'DELETE' });
+      await loadSummary(); await loadMonth();
+    }
+
+    // SUMMARY
+    async function loadSummary() {
+      const d = await api('/api/summary');
+      const t = d.today;
+      document.getElementById('todayRevenue').textContent = '₹' + (t ? t.total_revenue : 0).toLocaleString('en-IN');
+      document.getElementById('todayProduct').textContent = '₹' + (t ? t.product_cost : 0).toLocaleString('en-IN');
+      document.getElementById('todayStaff').textContent = '₹' + (t ? t.staff_cost : 0).toLocaleString('en-IN');
+      document.getElementById('todayProfit').textContent = '₹' + (t ? t.net_profit : 0).toLocaleString('en-IN');
+    }
+
+    function initSelectors() {
+      const ms = document.getElementById('selMonth'), ys = document.getElementById('selYear');
+      const now = new Date(); const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      ms.innerHTML = ''; months.forEach((m, i) => { const o = document.createElement('option'); o.value = i + 1; o.textContent = m; if (i === now.getMonth()) o.selected = true; ms.appendChild(o); });
+      ys.innerHTML = ''; for (let y = 2024; y <= now.getFullYear() + 1; y++) { const o = document.createElement('option'); o.value = y; o.textContent = y; if (y === now.getFullYear()) o.selected = true; ys.appendChild(o); }
+    }
+
+    async function loadMonth() {
+      const m = document.getElementById('selMonth').value, y = document.getElementById('selYear').value;
+      const d = await api(`/api/summary/${y}/${m}`);
+      renderTable(d.entries); renderChart(d.entries);
+    }
+
+    function renderTable(entries) {
+      const tb = document.getElementById('entriesBody');
+      if (!entries.length) { tb.innerHTML = '<tr><td colspan="6" class="empty-state">No entries for this month. Click + to add one!</td></tr>'; return; }
+      tb.innerHTML = entries.map(e => {
+        const svcs = e.services.map(s => s.quantity > 1 ? `${s.service_name} x${s.quantity}` : s.service_name).join(', ');
+        return `<tr>
+   <td>${e.date}</td>
+   <td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${svcs}">${svcs}</td>
+   <td style="color:var(--green)">₹${e.total_revenue.toLocaleString('en-IN')}</td>
+   <td style="color:var(--gold)">₹${(e.product_cost + e.staff_cost).toLocaleString('en-IN')}</td>
+   <td style="color:${e.net_profit >= 0 ? 'var(--green)' : 'var(--red)'}">₹${e.net_profit.toLocaleString('en-IN')}</td>
+   <td class="actions-cell">
+    <button class="btn btn-outline btn-sm" onclick='openModal(${JSON.stringify(e)})'>✏️</button>
+    <button class="btn btn-danger btn-sm" onclick="deleteEntry(${e.id})">🗑️</button>
+   </td></tr>`;
+      }).join('');
+    }
+
+    function renderChart(entries) {
+      const ctx = document.getElementById('profitChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+      const labels = entries.map(e => e.date.slice(5));
+      const profits = entries.map(e => e.net_profit);
+      const revenues = entries.map(e => e.total_revenue);
+      chartInstance = new Chart(ctx, {
+        type: 'bar', data: {
+          labels, datasets: [
+            { label: 'Revenue', data: revenues, backgroundColor: 'rgba(52,211,153,0.5)', borderColor: 'rgba(52,211,153,1)', borderWidth: 1, borderRadius: 6 },
+            { label: 'Profit', data: profits, backgroundColor: 'rgba(192,132,252,0.5)', borderColor: 'rgba(192,132,252,1)', borderWidth: 1, borderRadius: 6 }
+          ]
+        }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#a09bb5', font: { family: 'Inter' } } } }, scales: { x: { ticks: { color: '#a09bb5' }, grid: { color: 'rgba(255,255,255,0.05)' } }, y: { ticks: { color: '#a09bb5', callback: v => '₹' + v }, grid: { color: 'rgba(255,255,255,0.05)' } } } }
+      });
+    }
+
+    function downloadExcel() {
+      fetch('/api/download/excel')
+        .then(r => { if (!r.ok) throw new Error(); return r.blob(); })
+        .then(b => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'saloon_data.xlsx'; a.click(); URL.revokeObjectURL(u); })
+        .catch(() => alert('No data yet. Add an entry first!'));
+    }
+
+    // BOOT
+    showDashboard();
+  </script>
+</body>
+
+</html>
